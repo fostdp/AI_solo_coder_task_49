@@ -1,0 +1,79 @@
+{
+  "default": {
+    "id": "default",
+    "name": "默认关卡",
+    "platformSize": 10,
+    "shareCode": null,
+    "isDefault": true,
+    "createdAt": "2026-05-03T11:05:19.650Z",
+    "walls": [
+      {
+        "x": 0,
+        "z": 0,
+        "width": 0.2,
+        "depth": 4,
+        "height": 0.5
+      },
+      {
+        "x": 2,
+        "z": -2,
+        "width": 0.2,
+        "depth": 3,
+        "height": 0.5
+      },
+      {
+        "x": -2,
+        "z": 1,
+        "width": 0.2,
+        "depth": 3,
+        "height": 0.5
+      },
+      {
+        "x": -3,
+        "z": 2,
+        "width": 2,
+        "depth": 0.2,
+        "height": 0.5
+      },
+      {
+        "x": 1,
+        "z": 3,
+        "width": 2,
+        "depth": 0.2,
+        "height": 0.5
+      },
+      {
+        "x": 3,
+        "z": -1,
+        "width": 0.2,
+        "depth": 2,
+        "height": 0.5
+      }
+    ],
+    "traps": [
+      {
+        "x": 3,
+        "z": 0,
+        "radius": 0.6
+      },
+      {
+        "x": -2,
+        "z": -3,
+        "radius": 0.5
+      },
+      {
+        "x": 1,
+        "z": 2,
+        "radius": 0.5
+      }
+    ],
+    "goal": {
+      "x": 4,
+      "z": -4
+    },
+    "ballStart": {
+      "x": -4,
+      "z": 4
+    }
+  }
+}

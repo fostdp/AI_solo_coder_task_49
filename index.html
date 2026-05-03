@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>重力迷宫 - Gravity Maze</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      overflow: hidden;
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    }
+    
+    #game-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    
+    #ui-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+    
+    #ui-container > * {
+      pointer-events: auto;
+    }
+    
+    .game-title {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-size: 2rem;
+      font-weight: bold;
+      text-shadow: 0 0 20px rgba(100, 200, 255, 0.8),
+                   0 0 40px rgba(100, 200, 255, 0.4);
+      letter-spacing: 4px;
+    }
+    
+    .level-info {
+      position: absolute;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 1rem;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 8px 20px;
+      border-radius: 20px;
+    }
+    
+    .timer {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      color: #fff;
+      font-size: 1.5rem;
+      font-family: 'Courier New', monospace;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 10px 20px;
+      border-radius: 15px;
+      border: 2px solid rgba(100, 200, 255, 0.5);
+    }
+    
+    .controls-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.9rem;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px 20px;
+      border-radius: 10px;
+    }
+    
+    .editor-hint {
+      position: absolute;
+      bottom: 80px;
+      left: 20px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 0.85rem;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 10px 15px;
+      border-radius: 8px;
+      max-width: 300px;
+    }
+    
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    
+    .overlay.hidden {
+      display: none;
+    }
+    
+    .overlay h2 {
+      color: #fff;
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 0 0 30px rgba(100, 200, 255, 0.8);
+    }
+    
+    .overlay.win h2 {
+      color: #4ade80;
+      text-shadow: 0 0 30px rgba(74, 222, 128, 0.8);
+    }
+    
+    .overlay.lose h2 {
+      color: #f87171;
+      text-shadow: 0 0 30px rgba(248, 113, 113, 0.8);
+    }
+    
+    .final-time {
+      color: #fbbf24;
+      font-size: 1.8rem;
+      margin-bottom: 20px;
+      font-family: 'Courier New', monospace;
+    }
+    
+    .share-code-display {
+      color: #a78bfa;
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      background: rgba(167, 139, 250, 0.2);
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(167, 139, 250, 0.5);
+    }
+    
+    .btn {
+      padding: 12px 30px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      margin: 8px;
+      transition: all 0.3s ease;
+      font-weight: bold;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+    }
+    
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+    
+    .btn-warning {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #fff;
+    }
+    
+    .btn-warning:hover {
+      transform: translateY(-2px);
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #fff;
+    }
+    
+    .btn-small {
+      padding: 8px 20px;
+      font-size: 0.9rem;
+    }
+    
+    .name-input {
+      padding: 12px 20px;
+      font-size: 1rem;
+      border: 2px solid rgba(102, 126, 234, 0.5);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      margin: 8px;
+      outline: none;
+      width: 220px;
+    }
+    
+    .name-input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+    }
+    
+    .share-code-input {
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    
+    .leaderboard {
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 15px;
+      padding: 20px;
+      margin: 15px;
+      max-width: 400px;
+      width: 100%;
+    }
+    
+    .leaderboard h3 {
+      color: #fbbf24;
+      font-size: 1.3rem;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    
+    .leaderboard-list {
+      list-style: none;
+    }
+    
+    .leaderboard-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 15px;
+      margin: 5px 0;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    
+    .leaderboard-item:first-child {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.3), rgba(251, 191, 36, 0.1));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
+    
+    .leaderboard-item:nth-child(2) {
+      background: linear-gradient(90deg, rgba(192, 192, 192, 0.3), rgba(192, 192, 192, 0.1));
+    }
+    
+    .leaderboard-item:nth-child(3) {
+      background: linear-gradient(90deg, rgba(205, 127, 50, 0.3), rgba(205, 127, 50, 0.1));
+    }
+    
+    .rank {
+      font-weight: bold;
+      color: #fbbf24;
+      margin-right: 15px;
+    }
+    
+    .player-name {
+      flex: 1;
+    }
+    
+    .player-time {
+      font-family: 'Courier New', monospace;
+      color: #4ade80;
+    }
+    
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    
+    .section-title {
+      color: #a78bfa;
+      font-size: 1.1rem;
+      margin: 15px 0 10px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(167, 139, 250, 0.3);
+      width: 100%;
+      text-align: center;
+    }
+    
+    .editor-panel {
+      position: absolute;
+      top: 120px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 15px;
+      padding: 15px;
+      min-width: 280px;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+      border: 1px solid rgba(102, 126, 234, 0.5);
+    }
+    
+    .editor-panel.hidden {
+      display: none;
+    }
+    
+    .editor-section {
+      margin-bottom: 15px;
+    }
+    
+    .editor-label {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+      display: block;
+    }
+    
+    .editor-input {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      border: 1px solid rgba(102, 126, 234, 0.3);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      outline: none;
+    }
+    
+    .editor-input:focus {
+      border-color: #667eea;
+    }
+    
+    .editor-row {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .editor-row .editor-input {
+      flex: 1;
+    }
+    
+    .item-list {
+      max-height: 150px;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 5px;
+    }
+    
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      margin: 3px 0;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 5px;
+      font-size: 0.85rem;
+      color: #fff;
+    }
+    
+    .item-row:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .item-row.selected {
+      background: rgba(102, 126, 234, 0.3);
+      border: 1px solid rgba(102, 126, 234, 0.5);
+    }
+    
+    .item-actions {
+      display: flex;
+      gap: 5px;
+    }
+    
+    .icon-btn {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    .icon-btn.edit {
+      background: #3b82f6;
+      color: #fff;
+    }
+    
+    .icon-btn.delete {
+      background: #ef4444;
+      color: #fff;
+    }
+    
+    .toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      color: #fff;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 1rem;
+      z-index: 1000;
+      border: 1px solid rgba(102, 126, 234, 0.5);
+      animation: fadeInOut 2s ease;
+    }
+    
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+  
+  <div id="ui-container">
+    <h1 class="game-title">重力迷宫</h1>
+    <div class="level-info" id="level-info">关卡: 默认关卡</div>
+    <div class="timer" id="timer">00:00.000</div>
+    
+    <div class="controls-hint" id="controls-hint">
+      ↑↓ 控制平台前后倾斜 | ←→ 控制平台左右倾斜 | 把小球滚进绿色目标洞
+    </div>
+    
+    <div class="editor-hint hidden" id="editor-hint">
+      🎮 编辑器模式<br>
+      点击场景中的物体选中 | WASD 移动选中物体 | +- 缩放
+    </div>
+    
+    <div class="editor-panel hidden" id="editor-panel">
+      <h3 style="color: #a78bfa; text-align: center; margin-bottom: 15px;">⚙️ 关卡编辑器</h3>
+      
+      <div class="editor-section">
+        <label class="editor-label">关卡名称</label>
+        <input type="text" class="editor-input" id="level-name" placeholder="输入关卡名称" value="我的关卡">
+      </div>
+      
+      <div class="editor-section">
+        <label class="editor-label">平台大小 (5-20)</label>
+        <input type="number" class="editor-input" id="platform-size" min="5" max="20" value="10">
+      </div>
+      
+      <div class="section-title">🧱 障碍物</div>
+      <div class="item-list" id="walls-list"></div>
+      <button class="btn btn-warning btn-small" id="add-wall-btn">+ 添加障碍物</button>
+      
+      <div class="section-title">⚠️ 陷阱坑</div>
+      <div class="item-list" id="traps-list"></div>
+      <button class="btn btn-danger btn-small" id="add-trap-btn">+ 添加陷阱</button>
+      
+      <div class="section-title">🎯 目标洞口</div>
+      <div class="editor-row">
+        <div>
+          <label class="editor-label">X 位置</label>
+          <input type="number" class="editor-input" id="goal-x" value="4" step="0.5">
+        </div>
+        <div>
+          <label class="editor-label">Z 位置</label>
+          <input type="number" class="editor-input" id="goal-z" value="-4" step="0.5">
+        </div>
+      </div>
+      
+      <div class="section-title">🚀 小球起点</div>
+      <div class="editor-row">
+        <div>
+          <label class="editor-label">X 位置</label>
+          <input type="number" class="editor-input" id="start-x" value="-4" step="0.5">
+        </div>
+        <div>
+          <label class="editor-label">Z 位置</label>
+          <input type="number" class="editor-input" id="start-z" value="4" step="0.5">
+        </div>
+      </div>
+      
+      <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+        <button class="btn btn-primary" id="save-level-btn">💾 保存并分享关卡</button>
+        <button class="btn btn-secondary" id="play-level-btn">🎮 试玩关卡</button>
+        <button class="btn btn-secondary" id="exit-editor-btn">← 返回主菜单</button>
+      </div>
+    </div>
+    
+    <div class="overlay" id="start-overlay">
+      <h2>重力迷宫</h2>
+      <p style="color: rgba(255,255,255,0.7); margin-bottom: 30px; text-align: center;">
+        用方向键倾斜平台，让小球滚入绿色目标洞<br>
+        小心障碍物和边缘！掉下去就失败了
+      </p>
+      
+      <div class="section-title">🎮 开始游戏</div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="start-btn">开始游戏 (默认关卡)</button>
+      </div>
+      
+      <div class="section-title">🔗 输入分享码</div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <input type="text" class="name-input share-code-input" id="share-code-input" placeholder="例如: A1B2C3D4" maxlength="8">
+        <button class="btn btn-warning" id="load-share-code-btn">加载关卡</button>
+      </div>
+      
+      <div class="section-title">⚙️ 其他选项</div>
+      <div class="button-group">
+        <button class="btn btn-secondary" id="editor-btn">关卡编辑器</button>
+        <button class="btn btn-secondary" id="show-leaderboard-btn">查看排行榜</button>
+      </div>
+    </div>
+    
+    <div class="overlay win hidden" id="win-overlay">
+      <h2>🎉 恭喜通关！</h2>
+      <div class="final-time" id="final-time">用时: 00:00.000</div>
+      <input type="text" class="name-input" id="player-name" placeholder="输入你的名字 (最大10字符)" maxlength="10">
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-primary" id="submit-score-btn">提交成绩</button>
+        <button class="btn btn-secondary" id="play-again-win">再玩一次</button>
+      </div>
+      <div class="leaderboard hidden" id="win-leaderboard">
+        <h3>🏆 排行榜</h3>
+        <ul class="leaderboard-list" id="win-leaderboard-list"></ul>
+      </div>
+      <button class="btn btn-secondary btn-small" style="margin-top: 15px;" id="back-to-menu-win">返回主菜单</button>
+    </div>
+    
+    <div class="overlay lose hidden" id="lose-overlay">
+      <h2>💀 游戏失败</h2>
+      <p style="color: rgba(255,255,255,0.7); margin-bottom: 30px;">小球掉下去了！再试一次吧</p>
+      <button class="btn btn-primary" id="play-again-lose">重新开始</button>
+      <button class="btn btn-secondary btn-small" style="margin-top: 10px;" id="back-to-menu-lose">返回主菜单</button>
+    </div>
+    
+    <div class="overlay hidden" id="leaderboard-overlay">
+      <h2>🏆 排行榜</h2>
+      <div class="share-code-display" id="leaderboard-level-info">当前关卡: 默认关卡</div>
+      <div class="leaderboard" style="max-width: 500px;">
+        <ul class="leaderboard-list" id="leaderboard-list">
+          <li style="color: rgba(255,255,255,0.5); text-align: center; padding: 20px;">加载中...</li>
+        </ul>
+      </div>
+      <button class="btn btn-secondary" id="back-from-leaderboard">返回</button>
+    </div>
+    
+    <div class="overlay hidden" id="share-success-overlay">
+      <h2>✨ 关卡保存成功！</h2>
+      <p style="color: rgba(255,255,255,0.7); margin-bottom: 15px;">你的分享码是：</p>
+      <div class="share-code-display" id="new-share-code">ABC12345</div>
+      <p style="color: rgba(255,255,255,0.5); font-size: 0.9rem; margin-bottom: 20px;">
+        将此代码分享给朋友，他们就可以挑战你的关卡！
+      </p>
+      <button class="btn btn-primary" id="copy-share-code-btn">复制分享码</button>
+      <button class="btn btn-secondary btn-small" style="margin-top: 10px;" id="ok-share-btn">确定</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
